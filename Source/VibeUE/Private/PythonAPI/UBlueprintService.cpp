@@ -341,6 +341,31 @@ namespace
 			}
 		}
 
+		// AngelScript classes are UASClass (a UClass subclass), so EFindFirstObjectOptions::ExactClass
+		// above never matches them and a discover_nodes key "FUNC <ASClass>::<Func>" resolved to
+		// nothing (WI-2032 / FND-02188). Retry without ExactClass, which also matches UClass subclasses
+		// (UASClass, UBlueprintGeneratedClass).
+		if (UClass* FoundClass = FindFirstObject<UClass>(*ClassName, EFindFirstObjectOptions::None))
+		{
+			return FoundClass;
+		}
+
+		if (!ClassName.StartsWith(TEXT("U"), ESearchCase::CaseSensitive))
+		{
+			if (UClass* FoundClass = FindFirstObject<UClass>(*FString::Printf(TEXT("U%s"), *ClassName), EFindFirstObjectOptions::None))
+			{
+				return FoundClass;
+			}
+		}
+
+		if (!ClassName.StartsWith(TEXT("A"), ESearchCase::CaseSensitive))
+		{
+			if (UClass* FoundClass = FindFirstObject<UClass>(*FString::Printf(TEXT("A%s"), *ClassName), EFindFirstObjectOptions::None))
+			{
+				return FoundClass;
+			}
+		}
+
 		if (UClass* FoundClass = FindObject<UClass>(nullptr, *FString::Printf(TEXT("/Script/Engine.%s"), *ClassName)))
 		{
 			return FoundClass;
@@ -7984,7 +8009,7 @@ FString UBlueprintService::CreateNodeByKey(
 
 		if (!OwnerClass)
 		{
-			UE_LOG(LogTemp, Error, TEXT("CreateNodeByKey: Class '%s' not found"), *ClassName);
+			UE_LOG(LogTemp, Error, TEXT("CreateNodeByKey: Class '%s' not found (key '%s'); no loaded UClass, AngelScript class or Blueprint with that name or path exists - use the class name exactly as discover_nodes reported it"), *ClassName, *SpawnerKey);
 			return FString();
 		}
 
