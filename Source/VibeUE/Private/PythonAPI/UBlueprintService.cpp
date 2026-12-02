@@ -1051,9 +1051,9 @@ bool UBlueprintService::GetBlueprintInfo(const FString& BlueprintPath, FBlueprin
 	return true;
 }
 
-TArray<FBlueprintVariableInfo> UBlueprintService::ListVariables(const FString& BlueprintPath)
+TArray<FVibeBlueprintVariableInfo> UBlueprintService::ListVariables(const FString& BlueprintPath)
 {
-	TArray<FBlueprintVariableInfo> Variables;
+	TArray<FVibeBlueprintVariableInfo> Variables;
 
 	UBlueprint* Blueprint = LoadBlueprint(BlueprintPath);
 	if (!Blueprint)
@@ -1063,7 +1063,7 @@ TArray<FBlueprintVariableInfo> UBlueprintService::ListVariables(const FString& B
 
 	for (const FBPVariableDescription& VarDesc : Blueprint->NewVariables)
 	{
-		FBlueprintVariableInfo VarInfo;
+		FVibeBlueprintVariableInfo VarInfo;
 		VarInfo.VariableName = VarDesc.VarName.ToString();
 		VarInfo.VariableType = FBlueprintTypeParser::GetFriendlyTypeName(VarDesc.VarType);
 		VarInfo.Category = VarDesc.Category.ToString();
@@ -5529,14 +5529,14 @@ bool UBlueprintService::ConnectNodes(
 	return false;
 }
 
-TArray<FBlueprintNodeInfo> UBlueprintService::GetNodesInGraph(
+TArray<FVibeBlueprintNodeInfo> UBlueprintService::GetNodesInGraph(
 	const FString& BlueprintPath,
 	const FString& GraphName,
 	int32 MaxNodes,
 	const FString& NameFilter,
 	bool bIncludePins)
 {
-	TArray<FBlueprintNodeInfo> NodeInfos;
+	TArray<FVibeBlueprintNodeInfo> NodeInfos;
 
 	UBlueprint* Blueprint = LoadBlueprint(BlueprintPath);
 	if (!Blueprint)
@@ -5557,7 +5557,7 @@ TArray<FBlueprintNodeInfo> UBlueprintService::GetNodesInGraph(
 			continue;
 		}
 
-		FBlueprintNodeInfo NodeInfo;
+		FVibeBlueprintNodeInfo NodeInfo;
 		NodeInfo.NodeId = Node->NodeGuid.ToString();
 		NodeInfo.NodeType = Node->GetClass()->GetName();
 		NodeInfo.NodeTitle = Node->GetNodeTitle(ENodeTitleType::FullTitle).ToString();
@@ -5582,7 +5582,7 @@ TArray<FBlueprintNodeInfo> UBlueprintService::GetNodesInGraph(
 					NodeInfo.PinNames.Add(Pin->PinName.ToString());
 
 					// Also add detailed pin info
-					FBlueprintPinInfo PinInfo;
+					FVibeBlueprintPinInfo PinInfo;
 					PinInfo.PinName = Pin->PinName.ToString();
 					PinInfo.PinType = Pin->PinType.PinCategory.ToString();
 					PinInfo.bIsInput = (Pin->Direction == EGPD_Input);
@@ -5680,12 +5680,12 @@ bool UBlueprintService::GetGraphSummary(
 
 namespace
 {
-	// Helper: convert a UEdGraphNode into the FBlueprintNodeInfo struct used by
+	// Helper: convert a UEdGraphNode into the FVibeBlueprintNodeInfo struct used by
 	// GetNodesInGraph / GetSelectedNodes. Mirrors the body of the GetNodesInGraph
 	// loop so both APIs produce identical shapes.
-	static FBlueprintNodeInfo MakeBlueprintNodeInfoFromNode(UEdGraphNode* Node)
+	static FVibeBlueprintNodeInfo MakeBlueprintNodeInfoFromNode(UEdGraphNode* Node)
 	{
-		FBlueprintNodeInfo NodeInfo;
+		FVibeBlueprintNodeInfo NodeInfo;
 		if (!Node)
 		{
 			return NodeInfo;
@@ -5706,7 +5706,7 @@ namespace
 
 			NodeInfo.PinNames.Add(Pin->PinName.ToString());
 
-			FBlueprintPinInfo PinInfo;
+			FVibeBlueprintPinInfo PinInfo;
 			PinInfo.PinName = Pin->PinName.ToString();
 			PinInfo.PinType = Pin->PinType.PinCategory.ToString();
 			PinInfo.bIsInput = (Pin->Direction == EGPD_Input);
@@ -5720,9 +5720,9 @@ namespace
 	}
 }
 
-TArray<FBlueprintNodeInfo> UBlueprintService::GetSelectedNodes(const FString& BlueprintPath)
+TArray<FVibeBlueprintNodeInfo> UBlueprintService::GetSelectedNodes(const FString& BlueprintPath)
 {
-	TArray<FBlueprintNodeInfo> NodeInfos;
+	TArray<FVibeBlueprintNodeInfo> NodeInfos;
 
 	UAssetEditorSubsystem* AssetEditorSubsystem = GEditor ? GEditor->GetEditorSubsystem<UAssetEditorSubsystem>() : nullptr;
 	if (!AssetEditorSubsystem)
@@ -5979,7 +5979,7 @@ FBlueprintFocusContext UBlueprintService::GetFocusedGraphContext()
 			Context.GraphNodeCount = MaterialGraph->Nodes.Num();
 
 			// Material expression nodes are UEdGraphNode subclasses, so the same
-			// FBlueprintNodeInfo projection used for K2 nodes applies cleanly.
+			// FVibeBlueprintNodeInfo projection used for K2 nodes applies cleanly.
 			for (UObject* SelectedObject : MaterialEditor->GetSelectedNodes())
 			{
 				if (UEdGraphNode* GraphNode = Cast<UEdGraphNode>(SelectedObject))
@@ -6360,12 +6360,12 @@ TArray<FBlueprintConnectionInfo> UBlueprintService::GetConnections(
 	return Connections;
 }
 
-TArray<FBlueprintPinInfo> UBlueprintService::GetNodePins(
+TArray<FVibeBlueprintPinInfo> UBlueprintService::GetNodePins(
 	const FString& BlueprintPath,
 	const FString& GraphName,
 	const FString& NodeId)
 {
-	TArray<FBlueprintPinInfo> PinInfos;
+	TArray<FVibeBlueprintPinInfo> PinInfos;
 
 	UBlueprint* Blueprint = LoadBlueprint(BlueprintPath);
 	if (!Blueprint)
@@ -6399,7 +6399,7 @@ TArray<FBlueprintPinInfo> UBlueprintService::GetNodePins(
 			continue;
 		}
 
-		FBlueprintPinInfo PinInfo;
+		FVibeBlueprintPinInfo PinInfo;
 		PinInfo.PinName = Pin->PinName.ToString();
 		PinInfo.PinType = Pin->PinType.PinCategory.ToString();
 		PinInfo.bIsInput = (Pin->Direction == EGPD_Input);

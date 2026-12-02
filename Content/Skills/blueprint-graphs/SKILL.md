@@ -123,7 +123,7 @@ To remove a specific edge, disconnect the output pin on the source node (e.g. `"
 | `node.node_name` | `node.node_title` |
 | `node.node_position_x` | `node.pos_x` |
 | `node.node_position_y` | `node.pos_y` |
-| `pin.direction` / `pin.is_output` | `pin.is_input` (bool) — the only direction field on `BlueprintPinInfo`; for outputs use `not pin.is_input` |
+| `pin.direction` / `pin.is_output` | `pin.is_input` (bool) — the only direction field on `VibeBlueprintPinInfo`; for outputs use `not pin.is_input` |
 | `pin.is_linked` | `pin.is_connected` |
 | `pin.current_value` | `pin.default_value` |
 | `pin.sub_pins` | *(does not exist)* |
@@ -170,7 +170,7 @@ just place" as an error; wire into it.
 
 ### ⚠️ `discover_nodes()` vs `get_nodes_in_graph()` — Different Object Types
 
-`get_nodes_in_graph()` returns **`FBlueprintNodeInfo`** objects — these have `node_title`, `node_id`, `pos_x`, `pos_y`, `node_type`.
+`get_nodes_in_graph()` returns **`FVibeBlueprintNodeInfo`** objects — these have `node_title`, `node_id`, `pos_x`, `pos_y`, `node_type`.
 
 `discover_nodes()` returns **`FBlueprintNodeTypeInfo`** objects — these have **`display_name`** (NOT `node_title`), `spawner_key`, `category`, `tooltip`, `is_pure`, `is_latent`, `keywords`.
 
@@ -190,7 +190,7 @@ Also: search `discover_nodes` by **function name**, not variable type. To find t
 
 ### 👀 Reading the User's Live Graph Selection — `get_selected_nodes()`
 
-`get_nodes_in_graph()` returns **every** node in a graph. To act on just the nodes the user has highlighted in the open Blueprint editor, use `get_selected_nodes()` instead. Returned objects are the same `FBlueprintNodeInfo` shape as `get_nodes_in_graph()` — same `node_id`, `node_title`, `node_type`, `pos_x`, `pos_y`, `pin_names`, and `pins` fields — so you can pass `node.node_id` straight into `get_node_pins()`, `set_node_position()`, `delete_node()`, etc.
+`get_nodes_in_graph()` returns **every** node in a graph. To act on just the nodes the user has highlighted in the open Blueprint editor, use `get_selected_nodes()` instead. Returned objects are the same `FVibeBlueprintNodeInfo` shape as `get_nodes_in_graph()` — same `node_id`, `node_title`, `node_type`, `pos_x`, `pos_y`, `pin_names`, and `pins` fields — so you can pass `node.node_id` straight into `get_node_pins()`, `set_node_position()`, `delete_node()`, etc.
 
 **The Blueprint MUST already be open in the editor.** Selection state lives on the Slate panel, not on the asset; closing the editor discards it. Calling `get_selected_nodes()` for a closed asset returns an empty array (and logs a warning).
 
@@ -224,7 +224,7 @@ It covers both **Blueprint-family editors** and the **Material editor**. Fields:
 | `graph_name` | focused graph tab, e.g. `"EventGraph"` — feed into `GraphName` params (Blueprints) |
 | `graph_kind` | `"Ubergraph"` / `"Function"` / `"Macro"` / `"DelegateSignature"` / `"Material"` / `"Other"` |
 | `graph_node_count` | node count of the focused graph |
-| `selected_nodes` | same `FBlueprintNodeInfo` shape as `get_selected_nodes()` |
+| `selected_nodes` | same `FVibeBlueprintNodeInfo` shape as `get_selected_nodes()` |
 
 ```python
 ctx = unreal.BlueprintService.get_focused_graph_context()

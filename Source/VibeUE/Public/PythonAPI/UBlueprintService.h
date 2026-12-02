@@ -11,7 +11,7 @@
  * Information about a blueprint variable
  */
 USTRUCT(BlueprintType)
-struct FBlueprintVariableInfo
+struct FVibeBlueprintVariableInfo
 {
 	GENERATED_BODY()
 
@@ -566,7 +566,7 @@ struct FComponentPropertyInfo
  * Information about a pin on a blueprint node
  */
 USTRUCT(BlueprintType)
-struct FBlueprintPinInfo
+struct FVibeBlueprintPinInfo
 {
 	GENERATED_BODY()
 
@@ -623,7 +623,7 @@ struct FBlueprintConnectionInfo
  * Information about a blueprint node
  */
 USTRUCT(BlueprintType)
-struct FBlueprintNodeInfo
+struct FVibeBlueprintNodeInfo
 {
 	GENERATED_BODY()
 
@@ -646,7 +646,7 @@ struct FBlueprintNodeInfo
 	TArray<FString> PinNames;  // Names of all pins on this node (for quick reference)
 
 	UPROPERTY(BlueprintReadWrite, Category = "Blueprint")
-	TArray<FBlueprintPinInfo> Pins;  // Detailed pin information
+	TArray<FVibeBlueprintPinInfo> Pins;  // Detailed pin information
 };
 
 /**
@@ -694,7 +694,7 @@ struct FBlueprintFocusContext
 
 	/** The nodes currently selected in that graph (same shape as get_selected_nodes). */
 	UPROPERTY(BlueprintReadWrite, Category = "Blueprint")
-	TArray<FBlueprintNodeInfo> SelectedNodes;
+	TArray<FVibeBlueprintNodeInfo> SelectedNodes;
 };
 
 /**
@@ -929,7 +929,7 @@ struct FBlueprintDetailedInfo
 	bool bIsWidgetBlueprint = false;
 
 	UPROPERTY(BlueprintReadWrite, Category = "Blueprint")
-	TArray<FBlueprintVariableInfo> Variables;
+	TArray<FVibeBlueprintVariableInfo> Variables;
 
 	UPROPERTY(BlueprintReadWrite, Category = "Blueprint")
 	TArray<FVibeBlueprintFunctionInfo> Functions;
@@ -1139,7 +1139,7 @@ public:
 	 *       print(f"{var.variable_name}: {var.variable_type}")
 	 */
 	UFUNCTION(BlueprintCallable, meta = (AICallable), Category = "VibeUE|Blueprints")
-	static TArray<FBlueprintVariableInfo> ListVariables(const FString& BlueprintPath);
+	static TArray<FVibeBlueprintVariableInfo> ListVariables(const FString& BlueprintPath);
 
 	/**
 	 * List all functions in a blueprint.
@@ -2032,7 +2032,7 @@ public:
 	 *   nodes = unreal.BlueprintService.get_nodes_in_graph("/Game/BP_Player", "EventGraph", 25, "SpawnActor", False)
 	 */
 	UFUNCTION(BlueprintCallable, meta = (AICallable), Category = "VibeUE|Blueprints")
-	static TArray<FBlueprintNodeInfo> GetNodesInGraph(
+	static TArray<FVibeBlueprintNodeInfo> GetNodesInGraph(
 		const FString& BlueprintPath,
 		const FString& GraphName,
 		int32 MaxNodes = 0,
@@ -2092,7 +2092,7 @@ public:
 	 *   selected = unreal.BlueprintService.get_selected_nodes("")
 	 */
 	UFUNCTION(BlueprintCallable, meta = (AICallable), Category = "VibeUE|Blueprints")
-	static TArray<FBlueprintNodeInfo> GetSelectedNodes(
+	static TArray<FVibeBlueprintNodeInfo> GetSelectedNodes(
 		const FString& BlueprintPath = TEXT("")
 	);
 
@@ -2833,7 +2833,7 @@ public:
 	 *       print(f"{pin.pin_name} ({pin.pin_type}) - {'input' if pin.is_input else 'output'}")
 	 */
 	UFUNCTION(BlueprintCallable, meta = (AICallable), Category = "VibeUE|Blueprints")
-	static TArray<FBlueprintPinInfo> GetNodePins(
+	static TArray<FVibeBlueprintPinInfo> GetNodePins(
 		const FString& BlueprintPath,
 		const FString& GraphName,
 		const FString& NodeId
