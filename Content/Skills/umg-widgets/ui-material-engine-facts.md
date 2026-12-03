@@ -86,8 +86,8 @@ Rules [rule]:
 
 ## Fork facts for authoring MD_UI materials  [measured-on-fork 2026-10-28 WI-1641, UE 5.8.3, engine HEAD bc09bb4e]
 
-- Substrate is LIVE (`r.Substrate=1`, 128 bytes per pixel; `DefaultEngine.ini` is right, the `unreal-materials`
-  skill's "False" is stale). An `MD_UI` + Translucent material (Emissive Color -> Final Color, Opacity 0.5)
+- Substrate is LIVE (`r.Substrate=1`, 128 bytes per pixel; PrjEfz `DefaultEngine.ini` has `r.Substrate=True`;
+  the `unreal-materials` skill says so since WI-2081). An `MD_UI` + Translucent material (Emissive Color -> Final Color, Opacity 0.5)
   compiled (33 PS instructions) with no warning, and rendered straight-alpha in linear space: red (1,0.1,0.1) at 0.5
   over blue (0,0,0.4) = sRGB (187,63,137). Python enum is `MD_UI`; `MP_EMISSIVE_COLOR` is the UI Final Color slot,
   `MP_OPACITY` is Opacity.

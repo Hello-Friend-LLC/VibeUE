@@ -98,10 +98,22 @@ UPSTREAM/logic, not measured (needs PIE). Verdict: copy the Custom-node tilt for
 
 RAN in PIE: an `EffectBox` with a red-square child rendered NOTHING (0 red px) with Alpha-Composite and Translucent
 masters, a passthrough master, `bAllowFastUpdate` true and false; the same subtree under UMG `RetainerBox` with the
-same master rendered 11449 red px (control). Design-time also draws no content. Cause unresolved; hypothesis only:
-`SEffectBox::OnPaint` skips `VirtualWindow->SlatePrepass` for engine >= 5.4 (`#if ENGINE_MINOR_VERSION < 4`).
-README requires UI domain + Alpha Composite (premultiplied); its invalidation claim (RetainerBox disables FastPath)
-is UPSTREAM. Verdict: do not copy, use `RetainerBox` (`ui-material-engine-facts.md` section 6).
+same master rendered 11449 red px (control). Design-time also draws no content. Cause unresolved.
+
+Prepass hypothesis REFUTED (WI-2081, source read at pin bb056d5a against the 5.8.3 fork): `SEffectBox::OnPaint` does
+skip its own `ProcessWindowInvalidation` + `SlatePrepass` for engine >= 5.4, but it then calls
+`FWidgetRenderer::DrawInvalidationRoot`, which runs both itself while `bPrepassNeeded` is true, and `FWidgetRenderer`'s
+constructor sets it true (EffectBox never clears it; `SRetainerWidget` is the one that calls `SetIsPrepassNeeded(false)`
+and lays out on its own). The design-time path (`DrawWidget`, no virtual window) never reaches the guard and also draws
+nothing, so the failure is common to both paths, not the prepass. No one-line patch exists. Untested leads, in order:
+`UEffectBox::TextureParameter` has no default (`FName` None: an unset name never binds the render target to the
+material); the render target comes from `CreateTargetFor(1x1)` + `ResizeTarget` where `SRetainerWidget` uses
+`InitCustomFormat(PF_B8G8R8A8)` + `UpdateResourceImmediate`; `SEffectBox::Construct` calls `SetEffectMaterial`, which
+replaces the brush resource with the material (null when none is set). README requires UI domain + Alpha Composite
+(premultiplied); its invalidation claim (RetainerBox disables FastPath) is UPSTREAM.
+Verdict: not cheaply fixable on this fork; do not copy, use `RetainerBox` (`ui-material-engine-facts.md` section 6).
+Next step only if a measured RetainerBox cost appears: a design-time capture with `TextureParameter` set and the leads
+above checked one at a time.
 
 ## 6. Copy vs re-author summary
 
@@ -114,7 +126,7 @@ is UPSTREAM. Verdict: do not copy, use `RetainerBox` (`ui-material-engine-facts.
 G1 1.5x DPI behaviour of the samples (`dpi_scale` works, WI-2081; re-capture at a fixed `desired_size`). G2 Epic UIMaterialLab pack not reopened for the survey (state
 mechanisms come from the prior WI-1548 measurement). G3 upstream-only: UMG3DTransform hit-test mismatch, TransitionFX
 PostProcess path, RTMSDF WidgetScaler outside layout, EffectBox invalidation claim. G4 TransitionFX aspect in a slot
-smaller than the viewport. G5 EffectBox failure cause. G6 21 of 56 UI masters load-only. GPU cost of any master not
+smaller than the viewport. G5 EffectBox failure cause (prepass guard refuted, section 5). G6 21 of 56 UI masters load-only. GPU cost of any master not
 measured.
 
 Using the HF_Common material library in a project (functions, masters, driver, recipe): `hf-ui-material-library.md`. The HF_Common functions here are the reauthored/copied result of this survey (RTMSDF edge/stroke copies, notice in HF_Common NOTICES.md).

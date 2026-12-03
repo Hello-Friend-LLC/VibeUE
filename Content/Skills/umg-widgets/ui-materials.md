@@ -172,8 +172,9 @@ for a in unreal.ObjectIterator(unreal.WidgetAnimation):
     if a.get_outer() and a.get_outer().get_name() != "WBP_MatLab_Button": continue
     for b in unreal.MovieSceneSequenceExtensions.get_bindings(a):          # b.get_name() = bound widget
         for t in b.get_tracks():
-            print(a.get_name(), b.get_name(), t.get_class().get_name(), t.get_property_path(),
-                  [str(n) for n in t.get_editor_property("brush_property_name_path")])
+            # material tracks: BrushPropertyNamePath is not exposed to Python; read it from
+            # copy_tracks text (see the bullet below the block)
+            print(a.get_name(), b.get_name(), t.get_class().get_name(), t.get_property_path())
             for s in t.get_sections():
                 print([(c.get_name(), [(k.get_time().frame_number.value, k.get_value()) for k in c.get_keys()])
                        for c in s.get_all_channels()])
@@ -188,8 +189,9 @@ print(unreal.MathLibrary.class_is_child_of(unreal.load_class(None, path + "." + 
 print(unreal.BlueprintService.list_graphs(path), unreal.BlueprintEditorLibrary.list_member_variable_names(bp))
 ```
 
-- `brush_property_name_path` on a `MovieSceneWidgetMaterialTrack` CANNOT be read or set from Python (FND-02052; the
-  print in the loop above is not reliable, measured-on-fork 2026-10-28 WI-1641); the `create_animation` + `add_animation_track` result has an empty path and
+- `brush_property_name_path` on a `MovieSceneWidgetMaterialTrack` CANNOT be read or set from Python
+  (`get_editor_property` fails, FND-02052, measured-on-fork 2026-10-28 WI-1641); to inspect it,
+  `copy_tracks` the track and search the text for `BrushPropertyNamePath`. The `create_animation` + `add_animation_track` result has an empty path and
   does not drive the brush. Working authoring route: create the animation and track with VibeUE, then
   `LevelSequenceEditorSubsystem.copy_tracks` / `paste_tracks` with `BrushPropertyNamePath(0)="Brush"` injected in the
   copied text (spike scripts `spike_track_t3d.py` in PrjEfz `Saved/claude_tmp/WI-1641/`; played in PIE, scalar tracks only).
