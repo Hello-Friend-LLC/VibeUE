@@ -38,8 +38,9 @@ LICENSE in the copied asset's description or the nearest README. Sample editors 
   35 were rendered, the rest load-only.
 - First capture of a translucent UI master over black can come back uniform black (cold shaders, FND-01359 class);
   re-run over gray.
-- `WidgetPreviewStateOptions.dpi_scale` 1.0 vs 1.5 produced byte-identical captures (FND-02055): the option is a
-  no-op at a fixed `desired_size`, so 1.5x DPI behaviour of these samples is NOT measured (gap).
+- `WidgetPreviewStateOptions.dpi_scale` 1.0 vs 1.5 produced byte-identical captures of these samples (FND-02055).
+  WI-2081 measured the option working (device-px size scales); identical output comes from UV-only materials
+  filling the target. 1.5x DPI behaviour of these samples is still not measured (gap G1).
 - No sample uses shared state MICs. PDMS and RTMSDF are Time or instance-parameter driven; TransitionFX writes one
   cached MID every tick (drive-verdict case B, +64 batches over 64 widgets). Adopt their naming (`Progress`,
   `Invert`) but drive per `ui-materials.md` section 3-4 (state MICs + Time lerp).
@@ -110,7 +111,7 @@ is UPSTREAM. Verdict: do not copy, use `RetainerBox` (`ui-material-engine-facts.
 
 ## 7. Gaps (not measured)
 
-G1 1.5x DPI behaviour (`dpi_scale` no-op, FND-02055). G2 Epic UIMaterialLab pack not reopened for the survey (state
+G1 1.5x DPI behaviour of the samples (`dpi_scale` works, WI-2081; re-capture at a fixed `desired_size`). G2 Epic UIMaterialLab pack not reopened for the survey (state
 mechanisms come from the prior WI-1548 measurement). G3 upstream-only: UMG3DTransform hit-test mismatch, TransitionFX
 PostProcess path, RTMSDF WidgetScaler outside layout, EffectBox invalidation claim. G4 TransitionFX aspect in a slot
 smaller than the viewport. G5 EffectBox failure cause. G6 21 of 56 UI masters load-only. GPU cost of any master not

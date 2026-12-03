@@ -65,9 +65,11 @@ Rules that follow [rule]:
   `MF_UI_AspectRatio` computes (catalogue §2). (A compile-and-capture confirmation of channel 3 values is still
   owed: DOC-0057 OPEN.)
 - `ddx` / `ddy` compile in the UI domain (pixel stage), so derivative-width antialiasing works.
-- DPI [measured-on-fork 2026-10-28 WI-1641]: 1.5x DPI is NOT measured. `WidgetPreviewStateOptions.dpi_scale` produced
-  byte-identical captures at 1.0 and 1.5 for a fixed `desired_size` (no-op, FND-02055), so a DPI check needs PIE or
-  a different `desired_size`. Third-party masters that read only 0..1 UV stretch at non-square sizes
+- DPI [measured-on-fork 2026-12-03 WI-2081]: `WidgetPreviewStateOptions.dpi_scale` takes effect: a 32-unit Image
+  with a material emitting `TexCoord[3].x/256` rendered 32 px (sRGB 99) at 1.0 and 48 px (sRGB 120) at 1.5, so
+  `TexCoord[3]` = local size x DPI scale. A capture with `desired_size` (0,0) fills the target at every scale, so a
+  UV-only material looks identical at 1.0 and 1.5 (the cause of the earlier "no-op" reading, FND-02055): DPI checks
+  need a fixed `desired_size`. Third-party masters that read only 0..1 UV stretch at non-square sizes
   (`ui-material-examples-catalogue.md`).
 - The `RoundedBox` brush's local-size shader params are brush-only; a material cannot read them.
 

@@ -1883,18 +1883,122 @@ FWidgetRemoveComponentResult UWidgetService::RemoveComponent(
 		return Result;
 	}
 
-	// Collect children if needed
-	if (UPanelWidget* Panel = Cast<UPanelWidget>(WidgetToRemove))
+	WidgetBP->Modify();
+
+	// --- WI-2081 t100 BEGIN: remove the whole subtree (FND-02065) ---
+	// The old code only RECORDED the direct children's names and removed the one widget, so with
+	// remove_children=True the grandchildren were never listed and every descendant stayed attached to
+	// a detached panel that still lived in the WidgetTree outer under its old name. Now: collect every
+	// descendant depth-first (panel children and named-slot content; a TSet guard makes a malformed
+	// tree that reaches its own ancestor terminate instead of recursing like
+	// UWidgetTree::ForWidgetAndChildren), detach them leaves-first, and rename each removed widget to the
+	// transient package as the UMG designer's DeleteWidgets does, so a later add_component reusing a
+	// removed name never collides with the stale object.
+	struct FRemovedWidget
 	{
-		for (int32 i = 0; i < Panel->GetChildrenCount(); ++i)
+		UWidget* Widget = nullptr;
+		UWidget* NamedSlotHost = nullptr; // set when Widget is the content of a named slot
+		FName NamedSlotName;
+	};
+	TArray<FRemovedWidget> Descendants; // pre-order, WidgetToRemove excluded
+	{
+		TSet<UWidget*> Seen;
+		Seen.Add(WidgetToRemove);
+		TArray<FRemovedWidget> Stack;
+		Stack.Add({ WidgetToRemove, nullptr, NAME_None });
+		while (Stack.Num() > 0)
 		{
-			if (UWidget* Child = Panel->GetChildAt(i))
+			const FRemovedWidget Entry = Stack.Pop();
+			if (Entry.Widget != WidgetToRemove)
 			{
-				if (bRemoveChildren)
+				Descendants.Add(Entry);
+			}
+			TArray<FRemovedWidget> Kids;
+			if (INamedSlotInterface* SlotHost = Cast<INamedSlotInterface>(Entry.Widget))
+			{
+				TArray<FName> SlotNames;
+				SlotHost->GetSlotNames(SlotNames);
+				for (const FName& SlotName : SlotNames)
 				{
-					Result.RemovedComponents.Add(Child->GetName());
+					if (UWidget* SlotContent = SlotHost->GetContentForSlot(SlotName))
+					{
+						Kids.Add({ SlotContent, Entry.Widget, SlotName });
+					}
 				}
-				else
+			}
+			if (UPanelWidget* Panel = Cast<UPanelWidget>(Entry.Widget))
+			{
+				for (int32 i = 0; i < Panel->GetChildrenCount(); ++i)
+				{
+					if (UWidget* Child = Panel->GetChildAt(i))
+					{
+						Kids.Add({ Child, nullptr, NAME_None });
+					}
+				}
+			}
+			for (int32 i = Kids.Num() - 1; i >= 0; --i) // reverse push keeps pre-order = child order
+			{
+				bool bAlreadySeen = false;
+				Seen.Add(Kids[i].Widget, &bAlreadySeen);
+				if (bAlreadySeen)
+				{
+					UE_LOG(LogTemp, Warning, TEXT("RemoveComponent: '%s' is reachable twice under '%s' (cyclic or shared widget); visiting it once."),
+						*Kids[i].Widget->GetName(), *ComponentName);
+					continue;
+				}
+				Stack.Add(Kids[i]);
+			}
+		}
+	}
+
+	auto RetireWidget = [WidgetBP](UWidget* Widget)
+	{
+		// Same as FWidgetBlueprintEditorUtils::DeleteWidgets: drop bindings and the variable GUID
+		// (else ValidateAndFixUpVariableGuids ensures), then free the name inside the WidgetTree outer.
+		const FName WidgetName = Widget->GetFName();
+		const FString WidgetNameStr = WidgetName.ToString();
+		WidgetBP->Bindings.RemoveAll([&WidgetNameStr](const FDelegateEditorBinding& Binding)
+		{
+			return Binding.ObjectName == WidgetNameStr;
+		});
+		Widget->Rename(nullptr, GetTransientPackage(), REN_DontCreateRedirectors);
+		if (!WidgetBP->WidgetTree->FindWidget(WidgetName))
+		{
+			WidgetBP->OnVariableRemoved(WidgetName);
+		}
+	};
+
+	if (bRemoveChildren)
+	{
+		// Leaves first: reverse pre-order visits every child before its parent.
+		for (int32 i = Descendants.Num() - 1; i >= 0; --i)
+		{
+			const FRemovedWidget& Entry = Descendants[i];
+			UWidget* Child = Entry.Widget;
+			Child->Modify();
+			if (Entry.NamedSlotHost)
+			{
+				if (INamedSlotInterface* SlotHost = Cast<INamedSlotInterface>(Entry.NamedSlotHost))
+				{
+					SlotHost->SetContentForSlot(Entry.NamedSlotName, nullptr);
+				}
+			}
+			else if (UPanelWidget* ChildParent = Child->GetParent())
+			{
+				ChildParent->RemoveChild(Child);
+			}
+			Result.RemovedComponents.Add(Child->GetName());
+			RetireWidget(Child);
+		}
+	}
+	else
+	{
+		// Unchanged contract: direct children are reported as orphaned and stay under the detached panel.
+		if (UPanelWidget* Panel = Cast<UPanelWidget>(WidgetToRemove))
+		{
+			for (int32 i = 0; i < Panel->GetChildrenCount(); ++i)
+			{
+				if (UWidget* Child = Panel->GetChildAt(i))
 				{
 					Result.OrphanedChildren.Add(Child->GetName());
 				}
@@ -1902,18 +2006,14 @@ FWidgetRemoveComponentResult UWidgetService::RemoveComponent(
 		}
 	}
 
-	// Remove from parent
-	if (UPanelWidget* Parent = WidgetToRemove->GetParent())
-	{
-		Parent->RemoveChild(WidgetToRemove);
-	}
-
-	// Remove from widget tree
+	// Remove the widget itself from its parent panel / named slot / root (UWidgetTree::RemoveWidget covers all three).
+	WidgetToRemove->Modify();
 	WidgetBP->WidgetTree->RemoveWidget(WidgetToRemove);
 	Result.RemovedComponents.Add(ComponentName);
+	RetireWidget(WidgetToRemove);
+	// --- WI-2081 t100 END ---
 
 	// Mark blueprint as modified
-	WidgetBP->Modify();
 	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(WidgetBP);
 
 	Result.bSuccess = true;

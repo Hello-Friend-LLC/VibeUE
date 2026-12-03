@@ -234,6 +234,11 @@ unreal.WidgetService.remove_component(path, "Item3")
 unreal.EditorAssetLibrary.save_asset(path)
 ```
 
+`remove_component(path, name, remove_children=True)` removes the whole subtree leaves-first and lists every
+descendant in `removed_components`; `False` removes only the widget and reports its direct children in
+`orphaned_children`. The root widget is refused ("Cannot remove root widget"). Removed widgets are renamed into the
+transient package, so their names are free for a later `add_component`.
+
 Move a widget to a new parent with `reparent_widget(path, widget_name, new_parent_name)` — it preserves
 the widget object/GUID (rejects moving a panel into itself/a descendant; root can't be reparented).
 
@@ -287,6 +292,18 @@ Gotchas:
   DisabledEffect desaturation (FND-01363): judge that in PIE or the tester tab.
 - Focus / selected visuals need the AS hook: the editor world has no LocalPlayer, so CommonUI focus routing is not
   exercised. The first capture of a cold texture can be blank (FND-01359): warm with a throwaway capture.
+- `dpi_scale` works (WI-2081, measured): the renderer lays out at `W x H / dpi_scale` with a `dpi_scale` layout
+  transform, so a UI material's `TexCoord[3]` (device px) = local size x scale (32-unit Image: 32 px at 1.0, 48 px at
+  1.5) and a fixed `desired_size` box grows by the scale. With `desired_size` (0,0) the content fills the target at
+  every scale, so a material that reads only 0..1 UV renders byte-identical at 1.0 and 1.5: check DPI with a
+  fixed `desired_size` and a material that reads `TexCoord[3]` or ddx/ddy.
+
+Crib (WI-2081 measured causes):
+
+| Symptom | Measured cause |
+|---|---|
+| `remove_component(..., remove_children=True)` listed only direct children; grandchildren stayed in the asset (FND-02065) | Old code recorded child names and removed only the one widget; fixed: depth-first walk with a repeat guard, leaves-first removal, transient rename. The stack-overflow crash did not reproduce (the real asset's root VerticalBox hits the root guard) |
+| `dpi_scale` 1.0 vs 1.5 byte-identical (FND-02055) | Not a code no-op: `dpi_scale_used` reports 1.5 and geometry scales; identical output comes from a fill-target capture of a UV-only material |
 
 Live tester (complement, real top-level window: real hover, animations and material `Time` tick, AS body hot reload
 re-picks): Editor Utility Widget `/HF_Common/UI/Editor/EUW_HfWidgetTester`.

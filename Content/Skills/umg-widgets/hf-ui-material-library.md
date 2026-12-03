@@ -219,5 +219,5 @@ Third review (p5c, Scott: icon too high, counts without "x"; all PIE-free captur
 
 ## Pending p4-pie (not measured)
 
-GPU cost (material vs brush), real DPI (1.5x; `capture_preview_state dpi_scale` is a no-op, FND-02055), the hybrid driver as one unit in a pooled tile view (PrjEfz slot measured: recycle leaves no frame, 0 MIDs at rest),
+GPU cost (material vs brush), real DPI (1.5x; `capture_preview_state dpi_scale` works, WI-2081; capture at a fixed `desired_size`, FND-02055), the hybrid driver as one unit in a pooled tile view (PrjEfz slot measured: recycle leaves no frame, 0 MIDs at rest),
 real click (hover, drag and recycle measured in WI-1643; nav focus frame not observed in live PIE, FND-02010; socket/tray selection, `DragVerdictOutlineImage` and a real item move not exercised), the tile master (`M_HF_UiTile`) tween on a driven slot and its GPU cost vs the surface, 124-tile Variation grid cost,  float32 Time coarseness after long uptime (reasoned only).
