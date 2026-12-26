@@ -408,22 +408,20 @@ def exec_tool_collect(toolset_name, tool_name, args=None, key=None):
 # --- Asset GC roots held by Python globals ---------------------------------------------------
 #
 # Namespace note: inside execute_python_code, __name__ == "__main__" but globals() is NOT
-# sys.modules["__main__"].__dict__ — the script runs in a SEPARATE dict that persists across calls
-# (which is exactly why a global there keeps rooting an asset). So `import __main__` never sees it.
+# sys.modules["__main__"].__dict__ — each call runs in its own fresh dict, dropped on return.
 # These helpers resolve the CALLER's globals via the call stack AND scan __main__ as a fallback.
 #
-# Self-test (run the two lines below in ONE execute_python_code call, then a THIRD call):
+# Self-test (run in ONE execute_python_code call):
 #   import unreal, vibeue
 #   held = unreal.load_asset("/Game/UI/W_Prompt")            # a script global now roots the asset
 #   print(vibeue.python_globals_holding("/Game/UI/W_Prompt"))  # -> ['held']
-#   # ...next call:
 #   print(vibeue.release_globals(vibeue.python_globals_holding("/Game/UI/W_Prompt")))  # -> ['held']
 
 def _script_namespaces():
     """The namespace dicts an execute_python_code global might live in, most-relevant first.
 
     Returns the CALLER's globals (found by walking the stack back past vibeue's own frames — the
-    execute_python_code script namespace, a persistent dict that is not sys.modules['__main__'])
+    execute_python_code script namespace, a per-call dict that is not sys.modules['__main__'])
     followed by sys.modules['__main__'].__dict__ as a fallback, deduplicated by dict identity.
     """
     module_ns = globals()

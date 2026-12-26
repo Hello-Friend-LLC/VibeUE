@@ -7,7 +7,7 @@
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
 #include "Internationalization/Regex.h"
-#include "Misc/Base64.h"
+#include "Tools/MCPIsolatedPython.h"
 
 // For SEH exception handling on Windows
 #if PLATFORM_WINDOWS
@@ -281,18 +281,7 @@ FPythonExecutionService::FPythonExecutionService(TSharedPtr<FServiceContext> Con
 
 FString FPythonExecutionService::MakeCodeCommand(const FString& Code)
 {
-	// Any case, anywhere: wrapping code the plugin would have run anyway changes nothing.
-	if (!Code.Contains(TEXT(".py")))
-	{
-		return Code;
-	}
-	// Bytes, as the plugin compiles them, so a coding cookie reads the same. builtins, because an
-	// earlier call may have rebound compile or exec in the console globals every call shares.
-	const FTCHARToUTF8 Utf8(*Code);
-	const FString Encoded = FBase64::Encode(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
-	return FString::Printf(
-		TEXT("__import__('builtins').exec(__import__('builtins').compile(__import__('base64').b64decode('%s'), '<string>', 'exec', dont_inherit=True))"),
-		*Encoded);
+	return MCPPythonBridge::BuildIsolatedCommand(Code);
 }
 
 bool FPythonExecutionService::ContainsUnsafePattern(const FString& Code, FString& OutPattern, FString& OutReason)

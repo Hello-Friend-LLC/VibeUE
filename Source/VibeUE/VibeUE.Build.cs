@@ -89,6 +89,9 @@ public class VibeUE : ModuleRules
 			}
 		);
 
+		// Header-only MCPIsolatedPython.h: the one isolated-exec wrapper every HF site shares.
+		PrivateIncludePathModuleNames.Add("UnrealMCPServer");
+
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{

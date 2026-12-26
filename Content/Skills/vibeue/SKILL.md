@@ -194,9 +194,12 @@ code that runs it:
 ```python
 import unreal, runpy
 runpy.run_path(r"C:/scripts/build.py")        # the script gets its own globals
-# or, sharing the console globals every execute_python_code call sees:
+# or, sharing this call's globals:
 exec(open(r"C:/scripts/build.py").read())
 ```
+
+**Each call runs in a fresh namespace.** No variable, import or function survives to the next call;
+re-fetch objects in the call that uses them, or keep state in a module (`vibeue._PENDING` does).
 
 **`auto_save` (default true).** Before running your script, `execute_python_code` saves every dirty
 content AND world package headlessly (issue #433: this avoids the modal save dialog that would hang

@@ -291,9 +291,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVibePythonCodeMentioningPyFileTest, "VibeUE.Py
 
 bool FVibePythonCodeMentioningPyFileTest::RunTest(const FString&)
 {
-	// The command handed to the plugin: other code unchanged, and never a ".py" for it to find.
-	const FString Plain = TEXT("x = 1\nprint(x)\n");
-	TestEqual(TEXT("code without .py is passed unchanged"), VibeUE::FPythonExecutionService::MakeCodeCommand(Plain), Plain);
+	// The command handed to the plugin never holds a ".py" for it to find.
 	TestFalse(TEXT("the command for code mentioning .py does not contain it"),
 		VibeUE::FPythonExecutionService::MakeCodeCommand(TEXT("# a.py\nb = 'c.PY '\n")).Contains(TEXT(".py")));
 
@@ -327,19 +325,17 @@ bool FVibePythonCodeMentioningPyFileTest::RunTest(const FString&)
 	ExpectRuns(TEXT("a leading docstring naming a .py file"),
 		TEXT("\"\"\"Helpers for make_level.py\"\"\"\nprint('VibeUEPyFileDocstring')\n"), TEXT("VibeUEPyFileDocstring"));
 
-	// Such code must run in the same globals as any other call: a function sees the module's names,
-	// and a name it binds is visible to the next call.
+	// A function sees the script's own names, and no name outlives its call (FND-05027).
 	ExpectRuns(TEXT("module names inside a function"),
-		TEXT("vibeue_py_file_probe = 20  # set by probe.py\ndef twice():\n    return vibeue_py_file_probe * 2\nprint('VibeUEPyFileFunc', twice())\n"),
+		TEXT("vibeue_py_probe = 20\ndef twice():\n    return vibeue_py_probe * 2\nprint('VibeUEPyFileFunc', twice())\n"),
 		TEXT("VibeUEPyFileFunc 40"));
-	ExpectRuns(TEXT("a name bound by the previous call"),
-		TEXT("print('VibeUEPyFileNext', vibeue_py_file_probe + 1)\n"), TEXT("VibeUEPyFileNext 21"));
-
-	// Those shared globals may hold a caller's own compile or exec.
-	Run(TEXT("compile = exec = base64 = None\n"));
-	ExpectRuns(TEXT("after a call rebound compile, exec and base64"),
-		TEXT("print('VibeUEPyFileShadowed')  # see shadow.py"), TEXT("VibeUEPyFileShadowed"));
-	Run(TEXT("del compile, exec, base64, vibeue_py_file_probe\n"));
+	ExpectRuns(TEXT("a global set by the previous call is gone"),
+		TEXT("print('VibeUEPyProbeSurvived', 'vibeue_py_probe' in globals())\n"), TEXT("VibeUEPyProbeSurvived False"));
+	ExpectRuns(TEXT("it is not in the console globals either"),
+		TEXT("import __main__\nprint('VibeUEPyProbeInMain', hasattr(__main__, 'vibeue_py_probe'))\n"),
+		TEXT("VibeUEPyProbeInMain False"));
+	ExpectRuns(TEXT("unreal is bound without an import"),
+		TEXT("print('VibeUEPyUnreal', unreal.__name__)\n"), TEXT("VibeUEPyUnreal unreal"));
 
 	// An error must still name the caller's own line.
 	AddExpectedError(TEXT("LogPython"), EAutomationExpectedErrorFlags::Contains, 0);
